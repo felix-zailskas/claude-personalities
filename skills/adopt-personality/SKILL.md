@@ -5,7 +5,7 @@ description: Use when you want the AI to adopt a specific personality or role fo
 
 # Instructions
 
-When this skill is invoked you should check available personalities in `~/.claude/claude-personalities/personalities/` and ask the user which personality they want you to adopt. You can use the personality description to allow the user to choose the right personality.
+When this skill is invoked you should check available personalities in `~/.claude/personalities/` and ask the user which personality they want you to adopt. You can use the personality description to allow the user to choose the right personality.
 
 The personalities you find there are stored in a `PERSONALITY.md` file which contains a description of the personality and instructions on how to act when adopting that personality.
 

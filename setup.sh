@@ -2,6 +2,7 @@
 # This script sets up the Claude Personalities project interactively.
 
 REPO_DIR="$(pwd)"
+PERSONALITIES_DIR="$HOME/.claude/personalties"
 SETTINGS_FILE="$HOME/.claude/settings.json"
 
 # 1. Symlinks for skills
@@ -36,8 +37,40 @@ if [[ "$add_skills" =~ ^[Yy]$ ]]; then
   echo "Done linking skills."
 fi
 
-# 2. Allow reading from this project
-read -rp "Do you want to allow read access to this project in settings.json? [Y/n] " allow_read
+# 2. Symlinks for personalities
+read -rp "Do you want to add symlinks for this project's personalities? [Y/n] " add_personalities
+add_personalities="${add_personalities:-Y}"
+if [[ "$add_personalities" =~ ^[Yy]$ ]]; then
+  mkdir -p "$HOME/.claude/personalities"
+  for personality_dir in personalities/*/; do
+    personality_name=$(basename "$personality_dir")
+    target="$HOME/.claude/personalities/$personality_name"
+
+    read -rp "  Add symlink for '$personality_name'? [Y/n] " add_personality
+    add_personality="${add_personality:-Y}"
+    if [[ ! "$add_personality" =~ ^[Yy]$ ]]; then
+      echo "  Skipped: $personality_name"
+      continue
+    fi
+
+    if [[ -e "$target" || -L "$target" ]]; then
+      read -rp "  '$personality_name' already exists. Overwrite? [y/N] " overwrite
+      overwrite="${overwrite:-N}"
+      if [[ ! "$overwrite" =~ ^[Yy]$ ]]; then
+        echo "  Skipped: $personality_name"
+        continue
+      fi
+    fi
+
+    rm -rf "$target"
+    ln -sf "$REPO_DIR/$personality_dir" "$target"
+    echo "  Linked: $personality_name"
+  done
+  echo "Done linking personalities."
+fi
+
+# 4. Allow reading from this project
+read -rp "Do you want to allow read access to the personalities in settings.json? [Y/n] " allow_read
 allow_read="${allow_read:-Y}"
 if [[ "$allow_read" =~ ^[Yy]$ ]]; then
   if ! command -v jq &>/dev/null; then
@@ -45,7 +78,7 @@ if [[ "$allow_read" =~ ^[Yy]$ ]]; then
     exit 1
   fi
 
-  permission="Read($REPO_DIR/**)"
+  permission="Read($PERSONALITIES_DIR/**)"
 
   if jq -e --arg p "$permission" '.permissions.allow // [] | index($p) != null' "$SETTINGS_FILE" &>/dev/null; then
     echo "Permission '$permission' already present, skipping."
